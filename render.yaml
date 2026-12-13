@@ -6,8 +6,6 @@ services:
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
-      - key: PORT
-        value: "10000"
       - key: NODE_ENV
         value: production
       - key: SUBWAVE_PUBLIC_URL
