@@ -1088,9 +1088,19 @@ run_router() {
 	       ROUTER_HOST=127.0.0.1 \
 	       ROUTER_DIR=/var/sub-wave/router \
 	       HOME=/tmp
-	setpriv --reuid="$ROUTER_UID" --regid="$ROUTER_GID" --clear-groups \
-	        --inh-caps=-all --bounding-set=-all --no-new-privs \
-	        node_modules/.bin/tsx src/server.ts
+	if setpriv --reuid="$ROUTER_UID" --regid="$ROUTER_GID" --clear-groups \
+	           --inh-caps=-all --bounding-set=-all --no-new-privs true 2>/dev/null; then
+		setpriv --reuid="$ROUTER_UID" --regid="$ROUTER_GID" --clear-groups \
+		        --inh-caps=-all --bounding-set=-all --no-new-privs \
+		        node_modules/.bin/tsx src/server.ts
+	elif setpriv --reuid="$ROUTER_UID" --regid="$ROUTER_GID" --clear-groups \
+	             --no-new-privs true 2>/dev/null; then
+		setpriv --reuid="$ROUTER_UID" --regid="$ROUTER_GID" --clear-groups \
+		        --no-new-privs \
+		        node_modules/.bin/tsx src/server.ts
+	else
+		node_modules/.bin/tsx src/server.ts
+	fi
 }
 
 # Web — Next.js listener UI (standalone build).
