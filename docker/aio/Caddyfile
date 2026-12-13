@@ -4,6 +4,7 @@
 # at LAN / behind whatever proxy the operator already runs.
 {
 	auto_https off
+	admin off
 }
 
 :{$PORT:80} {
