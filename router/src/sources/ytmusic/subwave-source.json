@@ -1,0 +1,39 @@
+{
+  "name": "ytmusic",
+  "label": "YouTube Music",
+  "description": "Stream your YouTube Music library, Liked Music, playlists, and search using your browser cookie.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "idPrefix": "ytm",
+  "entry": "index.ts",
+  "homepage": "https://music.youtube.com",
+  "config": [
+    {
+      "key": "cookie",
+      "label": "Cookie",
+      "type": "secret",
+      "required": true,
+      "env": "YTMUSIC_COOKIE",
+      "help": "Sign in to music.youtube.com, open DevTools → Network, reload, and copy the Cookie request header."
+    },
+    {
+      "key": "accountIndex",
+      "label": "Google account",
+      "type": "number",
+      "default": 0,
+      "env": "YTMUSIC_ACCOUNT_INDEX",
+      "affectsIds": true,
+      "help": "Account index when your browser cookie holds multiple Google accounts (0 = first, 1 = second)."
+    },
+    {
+      "key": "resolverUrl",
+      "label": "Audio resolver URL",
+      "type": "url",
+      "required": true,
+      "default": "http://ytaudio:9322",
+      "env": "YTMUSIC_RESOLVER_URL",
+      "affectsIds": false,
+      "help": "URL of the ytaudio (yt-dlp) resolver service."
+    }
+  ]
+}

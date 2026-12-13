@@ -160,6 +160,10 @@ export interface NowPlayingResponse {
 }
 
 export interface QueueEntry {
+  /** Queue item id for checked queue edits (move / remove / clear). */
+  qid?: string;
+  /** How the item entered the queue ('ai' | 'operator' | 'request' | 'auto'). */
+  source?: string;
   title?: string;
   artist?: string;
   album?: string;

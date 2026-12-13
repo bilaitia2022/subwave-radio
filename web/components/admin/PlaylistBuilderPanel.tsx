@@ -151,6 +151,10 @@ interface SaveFormValues {
 
 const SAVE_DEFAULTS: SaveFormValues = { name: '', keepInSync: false, saveMode: 'create' };
 
+function isReadOnlySystemPlaylist(id: string | undefined): boolean {
+  return !!id && /^ytm-(?:VL)?LM$/.test(id);
+}
+
 function playlistWriteError(error: unknown, fallback: string): string {
   if (error instanceof AdminResponseError) {
     return typeof error.body.error === 'string' && error.body.error
@@ -582,7 +586,7 @@ export default function PlaylistBuilderPanel() {
     saveForm.reset({
       name: name.trim() || '',
       keepInSync,
-      saveMode: existingId ? 'overwrite' : 'create',
+      saveMode: existingId && !isReadOnlySystemPlaylist(existingId) ? 'overwrite' : 'create',
     });
     // reset() doesn't validate, so an empty default would leave `isValid`
     // stale-true and the Save button wrongly enabled on first paint.
@@ -619,7 +623,7 @@ export default function PlaylistBuilderPanel() {
       // Read off raw form state, NOT `values`: `saveMode` is not a key of
       // playlistSaveSchema, so the resolver's parsed output drops it.
       const saveMode = saveForm.getValues('saveMode');
-      const overwrite = saveMode === 'overwrite' && existingId;
+      const overwrite = saveMode === 'overwrite' && existingId && !isReadOnlySystemPlaylist(existingId);
       const j = await savePlaylistMutation.mutateAsync({
         name: values.name,
         songIds: tracks.map(t => t.id),
@@ -1135,8 +1139,8 @@ export default function PlaylistBuilderPanel() {
                       <Button variant="ghost" size="sm" className="h-8" onClick={doNew} title="start a blank draft">
                         <FilePlus2 data-icon="inline-start" />New
                       </Button>
-                      <Button variant="accent" size="sm" className="h-8" disabled={saveDisabled} onClick={openSave} title="save to Navidrome">
-                        <Save data-icon="inline-start" />{existingId ? 'Update' : 'Save'}
+                      <Button variant="accent" size="sm" className="h-8" disabled={saveDisabled} onClick={openSave} title="save to music server">
+                        <Save data-icon="inline-start" />{existingId && !isReadOnlySystemPlaylist(existingId) ? 'Update' : 'Save'}
                       </Button>
                     </div>
                   </div>
@@ -1423,24 +1427,26 @@ export default function PlaylistBuilderPanel() {
                     </span>
                   </span>
                   <span className="flex flex-none items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        if (armedDelete === p.id) { void deletePlaylist(p); }
-                        else { setArmedDelete(p.id); window.setTimeout(() => setArmedDelete(a => (a === p.id ? null : a)), 2600); }
-                      }}
-                      title={armedDelete === p.id ? 'click again to delete from Navidrome' : 'delete playlist'}
-                      className={cn(
-                        'flex items-center gap-1 border px-1.5 py-1 font-mono text-[9px] font-bold tracking-[0.06em] uppercase transition',
-                        armedDelete === p.id
-                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                          : 'border-transparent text-muted hover:border-separator-strong hover:text-ink',
-                      )}
-                    >
-                      <Trash2 className="size-3.5" />
-                      {armedDelete === p.id && 'sure?'}
-                    </button>
+                    {!isReadOnlySystemPlaylist(p.id) && (
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          if (armedDelete === p.id) { void deletePlaylist(p); }
+                          else { setArmedDelete(p.id); window.setTimeout(() => setArmedDelete(a => (a === p.id ? null : a)), 2600); }
+                        }}
+                        title={armedDelete === p.id ? 'click again to delete from music server' : 'delete playlist'}
+                        className={cn(
+                          'flex items-center gap-1 border px-1.5 py-1 font-mono text-[9px] font-bold tracking-[0.06em] uppercase transition',
+                          armedDelete === p.id
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                            : 'border-transparent text-muted hover:border-separator-strong hover:text-ink',
+                        )}
+                      >
+                        <Trash2 className="size-3.5" />
+                        {armedDelete === p.id && 'sure?'}
+                      </button>
+                    )}
                     <ChevronRight className="size-4 flex-none text-muted" />
                   </span>
                 </div>
@@ -1485,32 +1491,47 @@ export default function PlaylistBuilderPanel() {
                 <Controller
                   control={saveControl}
                   name="saveMode"
-                  render={({ field }) => (
-                    <div className="grid gap-2">
-                      {([
-                        { id: 'overwrite' as const, label: 'Overwrite existing', hint: `updates “${name || saveNameValue || 'this playlist'}” on the server` },
-                        { id: 'create' as const, label: 'Create a new playlist', hint: 'leaves the original untouched' },
-                      ]).map(opt => {
-                        const on = field.value === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => field.onChange(opt.id)}
-                            className={cn('flex items-center gap-[11px] border p-3 text-left', on ? 'border-[var(--accent)]' : 'border-separator-strong')}
-                          >
-                            <span className={cn('grid size-3.5 flex-none place-items-center rounded-full border', on ? 'border-[var(--accent)]' : 'border-separator-strong')}>
-                              {on && <span className="size-[7px] rounded-full bg-[var(--accent)]" />}
-                            </span>
-                            <span>
-                              <span className="block text-[13px] font-semibold">{opt.label}</span>
-                              <span className="block font-mono text-[10px] text-muted">{opt.hint}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  render={({ field }) => {
+                    const readOnly = isReadOnlySystemPlaylist(existingId);
+                    return (
+                      <div className="grid gap-2">
+                        {([
+                          {
+                            id: 'overwrite' as const,
+                            label: 'Overwrite existing',
+                            disabled: readOnly,
+                            hint: readOnly
+                              ? 'Liked Music is read-only on YouTube Music — save as a new playlist instead'
+                              : `updates “${name || saveNameValue || 'this playlist'}” on the server`,
+                          },
+                          { id: 'create' as const, label: 'Create a new playlist', disabled: false, hint: 'leaves the original untouched' },
+                        ]).map(opt => {
+                          const on = field.value === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={opt.disabled}
+                              onClick={() => field.onChange(opt.id)}
+                              className={cn(
+                                'flex items-center gap-[11px] border p-3 text-left',
+                                on ? 'border-[var(--accent)]' : 'border-separator-strong',
+                                opt.disabled && 'cursor-not-allowed opacity-50',
+                              )}
+                            >
+                              <span className={cn('grid size-3.5 flex-none place-items-center rounded-full border', on ? 'border-[var(--accent)]' : 'border-separator-strong')}>
+                                {on && <span className="size-[7px] rounded-full bg-[var(--accent)]" />}
+                              </span>
+                              <span>
+                                <span className="block text-[13px] font-semibold">{opt.label}</span>
+                                <span className="block font-mono text-[10px] text-muted">{opt.hint}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }}
                 />
               )}
               <SwitchField

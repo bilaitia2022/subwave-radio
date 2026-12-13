@@ -2,11 +2,14 @@ import { showPreparation } from '../broadcast/show-preparation.js';
 // Admin-gated DJ command center behind /admin/dash. Manual triggers are an
 // operator override: they bypass the shouldFire frequency gate and cooldowns.
 import express from 'express';
+import { z } from 'zod';
 import cron from 'node-cron';
 import AdmZip from 'adm-zip';
 import { requireAdmin } from '../middleware/auth.js';
 import { recordOperatorPress, withOperatorPress } from '../broadcast/operator-lines.js';
 import { operatorOnAir } from '../middleware/operator-on-air.js';
+import * as liquidsoapControl from '../broadcast/liquidsoap-control.js';
+import { createLiveMixerTicket, isLiveMixerActive, resolveSourcePassword } from '../broadcast/mixer-live.js';
 import * as blocklist from '../music/blocklist.js';
 import { zipUpload } from '../middleware/upload.js';
 import { queue } from '../broadcast/queue.js';
@@ -1103,6 +1106,42 @@ router.delete('/dj/queue/:trackId', requireAdmin, operatorOnAir, async (req, res
     queue.log('error', `/dj/queue remove failed: ${err.message}`);
     res.status(502).json({ error: err.message });
   }
+});
+
+const mixerVolumeBodySchema = z.object({
+  gain: z.number().min(0).max(1.5),
+});
+
+router.get('/dj/mixer', requireAdmin, async (_req, res) => {
+  const status = await liquidsoapControl.getMixerStatus();
+  res.json({
+    ok: true,
+    available: status.supported,
+    subwaveGain: status.subwaveGain,
+    liveMicConnected: status.liveMicConnected,
+    liveSessionActive: isLiveMixerActive(),
+  });
+});
+
+router.post('/dj/mixer/volume', requireAdmin, operatorOnAir, validateBody(mixerVolumeBodySchema), async (req, res) => {
+  const { gain } = req.body as { gain: number };
+  try {
+    await liquidsoapControl.setMixerVolume(gain);
+    res.json({ ok: true, subwaveGain: Math.max(0, Math.min(1.5, gain)) });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const status = /rebuild the broadcast image/i.test(message) ? 503 : 502;
+    res.status(status).json({ error: message });
+  }
+});
+
+router.post('/dj/mixer/session', requireAdmin, operatorOnAir, async (_req, res) => {
+  const password = await resolveSourcePassword();
+  if (!password) {
+    return res.status(503).json({ error: 'broadcast source password unavailable — wait for broadcast startup' });
+  }
+  const { ticket, expiresInMs } = createLiveMixerTicket();
+  res.json({ ok: true, ticket, expiresInMs, wsPath: '/dj/mixer/live' });
 });
 
 // Queue-ready admin row: Subsonic song + the library index's tags and analysis

@@ -129,11 +129,63 @@ export async function skipTrack() {
 // 'unsupported' from a mixer older than the command, which answers
 // "ERROR: unknown command"; 'error' for anything else it says.
 export async function fadeOutTrack(seconds: number): Promise<'ok' | 'busy' | 'unsupported' | 'error'> {
-  const reply = (await sendCommand(`fade_out ${seconds}`, 2000)).trim();
+  const reply = (await sendCommand(`fade_out ${seconds}`, 5000)).trim();
   if (reply === 'OK') return 'ok';
   if (reply === 'BUSY') return 'busy';
   if (/^ERROR: unknown command/i.test(reply)) return 'unsupported';
   return 'error';
+}
+
+export interface LiveMixerStatus {
+  subwaveGain: number;
+  liveMicConnected: boolean;
+  supported: boolean;
+}
+
+let lastKnownMixerStatus: LiveMixerStatus = {
+  subwaveGain: 1,
+  liveMicConnected: false,
+  supported: true,
+};
+
+export async function setMixerVolume(gain: number): Promise<void> {
+  const clamped = Math.max(0, Math.min(1.5, gain));
+  const cmd = `mixer_volume ${clamped.toFixed(3)}`;
+  let reply: string;
+  try {
+    reply = (await sendCommand(cmd, 5000)).trim();
+  } catch (err) {
+    if (!/timeout|incomplete/i.test((err as Error).message)) throw err;
+    await sleep(250);
+    reply = (await sendCommand(cmd, 5000)).trim();
+  }
+  if (/^ERROR: unknown command/i.test(reply)) {
+    throw new Error('the mixer has no live gain control: rebuild the broadcast image (docker compose up -d --build broadcast)');
+  }
+  if (reply !== 'OK') {
+    throw new Error(reply || 'mixer refused volume change');
+  }
+  lastKnownMixerStatus = { ...lastKnownMixerStatus, subwaveGain: clamped, supported: true };
+}
+
+export async function getMixerStatus(): Promise<LiveMixerStatus> {
+  try {
+    const raw = (await sendCommand('mixer_status', 5000)).trim();
+    if (/^ERROR: unknown command/i.test(raw)) {
+      lastKnownMixerStatus = { ...lastKnownMixerStatus, supported: false };
+      return lastKnownMixerStatus;
+    }
+    if (!raw || /^ERROR:/i.test(raw)) return lastKnownMixerStatus;
+    const parsed = JSON.parse(raw) as Partial<LiveMixerStatus>;
+    lastKnownMixerStatus = {
+      subwaveGain: typeof parsed.subwaveGain === 'number' ? parsed.subwaveGain : lastKnownMixerStatus.subwaveGain,
+      liveMicConnected: parsed.liveMicConnected === true,
+      supported: true,
+    };
+    return lastKnownMixerStatus;
+  } catch {
+    return lastKnownMixerStatus;
+  }
 }
 
 // What a skip would air next from dj_queue. 'unknown' covers a telnet failure

@@ -46,6 +46,7 @@ import {
   Music2,
   Cable,
   Grid3x3,
+  Play,
 } from 'lucide-react';
 import { useAdminAuth } from '../../lib/adminAuth';
 import type { SignInResult } from '../../lib/adminAuth';
@@ -58,6 +59,7 @@ import SignInForm from './SignInForm';
 import NavidromeBanner from './NavidromeBanner';
 import MusicStarvedBanner from './MusicStarvedBanner';
 import StationSwitcher from './StationSwitcher';
+import FloatingMixer from './FloatingMixer';
 import OdometerNumber from '../OdometerNumber';
 import BoothBuddy from '../BoothBuddy';
 import { stationBuddy } from './doctor-mood';
@@ -158,6 +160,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Programming',
     items: [
+      { href: '/admin/playing', id: 'playing', label: 'Playing', icon: Play },
       {
         href: '/admin/library',
         id: 'library',
@@ -377,6 +380,7 @@ export default function AdminShell({ children, defaultOpen = true }: AdminShellP
           </SidebarInset>
         </SidebarProvider>
         <AdminCommandMenu />
+        <FloatingMixer adminFetch={adminFetch} />
       </div>
     </AdminQueryProvider>
   );

@@ -1,0 +1,54 @@
+{
+  "name": "itunes",
+  "label": "iTunes / Apple Music",
+  "description": "Search and stream from the iTunes Search API (no key needed) or Apple Music API with a MusicKit key.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "idPrefix": "it",
+  "entry": "index.ts",
+  "homepage": "https://music.apple.com",
+  "config": [
+    {
+      "key": "storefront",
+      "label": "Storefront",
+      "type": "string",
+      "required": true,
+      "default": "us",
+      "env": "ITUNES_STOREFRONT",
+      "affectsIds": true,
+      "help": "Two-letter country/storefront code (us, gb, au, jp)."
+    },
+    {
+      "key": "seedTerms",
+      "label": "Catalog seed queries",
+      "type": "string",
+      "default": "pop,rock,electronic,jazz",
+      "env": "ITUNES_SEED_TERMS",
+      "affectsIds": false,
+      "help": "Comma-separated search terms used to seed browse, genres, and random picks."
+    },
+    {
+      "key": "teamId",
+      "label": "Apple Team ID",
+      "type": "string",
+      "env": "APPLE_TEAM_ID",
+      "affectsIds": false,
+      "help": "Optional 10-character Apple Developer Team ID for Apple Music API."
+    },
+    {
+      "key": "keyId",
+      "label": "Apple Key ID",
+      "type": "string",
+      "env": "APPLE_KEY_ID",
+      "affectsIds": false,
+      "help": "Optional 10-character MusicKit Key ID."
+    },
+    {
+      "key": "privateKey",
+      "label": "MusicKit private key (.p8)",
+      "type": "secret",
+      "env": "APPLE_PRIVATE_KEY",
+      "help": "Optional .p8 private key contents (enables Apple Music API charts & playlists)."
+    }
+  ]
+}

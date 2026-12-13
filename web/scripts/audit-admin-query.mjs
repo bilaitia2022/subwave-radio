@@ -25,7 +25,10 @@ const defaultOwnershipRegistry = [
       { callee: 'adminJson', method: 'GET', path: '/state', signal: 'signal' },
       { callee: 'adminJson', method: 'GET', path: '/session', signal: 'signal' },
     ],
-    consumers: [{ file: 'DashPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 }],
+    consumers: [
+      { file: 'DashPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
+      { file: 'PlayingPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
+    ],
   },
   {
     file: 'dash/queries.ts', function: 'fetchConnections',
@@ -40,7 +43,10 @@ const defaultOwnershipRegistry = [
   {
     file: 'dash/queries.ts', function: 'fetchNowPlayingFile',
     reads: [{ callee: 'adminJson', method: 'GET', path: '/now-playing/file?id=${}', signal: 'signal' }],
-    consumers: [{ file: 'DashPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 }],
+    consumers: [
+      { file: 'DashPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
+      { file: 'PlayingPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
+    ],
   },
   {
     file: 'dash/queries.ts', function: 'fetchRequests',
@@ -76,6 +82,7 @@ const defaultOwnershipRegistry = [
     consumers: [
       { file: 'dash/SteerCard.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
       { file: 'DashPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
+      { file: 'PlayingPanel.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
     ],
   },
   {
@@ -123,6 +130,13 @@ const defaultOwnershipRegistry = [
     consumers: [
       { file: 'themes-queries.ts', owner: 'useAdminQuery', property: 'request', count: 1 },
       { file: 'themes-queries.ts', owner: 'fetchQuery', property: 'queryFn', count: 1 },
+    ],
+  },
+  {
+    file: 'mixer/queries.ts', function: 'fetchMixerStatus',
+    reads: [{ callee: 'adminJson', method: 'GET', path: '/dj/mixer', signal: 'signal' }],
+    consumers: [
+      { file: 'FloatingMixer.tsx', owner: 'useAdminQuery', property: 'request', count: 1 },
     ],
   },
 ];

@@ -191,10 +191,12 @@ const BLURBS: Record<string, string> = {
   navidrome: 'Your Navidrome or any Subsonic server, connected directly.',
   jellyfin: 'A Jellyfin music library, with its favourites and playlists.',
   plex: 'A Plex Media Server music library.',
+  ytmusic: 'YouTube Music playlists, Liked Music and search via your browser cookie.',
+  itunes: 'Search and stream from the iTunes Search API (or Apple Music API with a key).',
   mock: 'Generated tones, ready at once. Try SUB/WAVE now, connect your library later.',
 };
 // Built-ins in a fixed order; installed plugins follow, alphabetically; the demo last.
-const ORDER = ['jellyfin', 'plex'];
+const ORDER = ['jellyfin', 'plex', 'ytmusic', 'itunes'];
 
 /**
  * The cards, in order. Router sources are listed while the router is down too,

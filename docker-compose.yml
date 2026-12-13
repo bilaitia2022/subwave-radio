@@ -217,6 +217,14 @@ services:
       - PLEX_URL=${PLEX_URL:-}
       - PLEX_TOKEN=${PLEX_TOKEN:-}
       - PLEX_SECTION=${PLEX_SECTION:-}
+      - YTMUSIC_COOKIE=${YTMUSIC_COOKIE:-}
+      - YTMUSIC_ACCOUNT_INDEX=${YTMUSIC_ACCOUNT_INDEX:-}
+      - YTMUSIC_RESOLVER_URL=${YTMUSIC_RESOLVER_URL:-http://ytaudio:9322}
+      - ITUNES_STOREFRONT=${ITUNES_STOREFRONT:-}
+      - ITUNES_SEED_TERMS=${ITUNES_SEED_TERMS:-}
+      - APPLE_TEAM_ID=${APPLE_TEAM_ID:-}
+      - APPLE_KEY_ID=${APPLE_KEY_ID:-}
+      - APPLE_PRIVATE_KEY=${APPLE_PRIVATE_KEY:-}
     extra_hosts:
       # A Jellyfin or Plex running on the Docker host itself.
       - "host.docker.internal:host-gateway"
@@ -227,6 +235,26 @@ services:
       interval: 15s
       timeout: 3s
       retries: 4
+      start_period: 10s
+
+  # -------------------------------------------------------------------------
+  # YTAUDIO — signed-out yt-dlp audio-URL resolver for the YouTube Music source
+  # -------------------------------------------------------------------------
+  ytaudio:
+    build:
+      context: .
+      dockerfile: ytaudio/Dockerfile
+      provenance: false
+      sbom: false
+    container_name: sub-wave-ytaudio
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: ${YTAUDIO_MEM_LIMIT:-512m}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9322/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
       start_period: 10s
 
   # -------------------------------------------------------------------------

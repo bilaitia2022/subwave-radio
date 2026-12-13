@@ -48,7 +48,10 @@ export const BANTER_SEGMENT: { type: SegmentType; label: string; icon: LucideIco
   { type: 'banter', label: 'Banter', icon: MessagesSquare };
 
 export interface QueueState {
+  current?: QueueEntry | null;
   upcoming?: QueueEntry[];
+  /** Revision hash of the upcoming order for checked queue edits. */
+  queueRev?: string;
   history?: QueueEntry[];
   /** Human-readable description of the imminent seam, derived by the mixer. */
   nextTransition?: string | null;

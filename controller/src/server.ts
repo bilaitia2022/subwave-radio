@@ -24,6 +24,7 @@ import { initJingleShowList, startJingleShowSync } from './broadcast/jingle-show
 import { showKeyAt } from './broadcast/show-boundary.js';
 import { resumeIntoAnotherShow } from './broadcast/resume-show.js';
 import { autoPlaylistReady, skipTrack } from './broadcast/liquidsoap-control.js';
+import { attachLiveMixerWebSocket } from './broadcast/mixer-live.js';
 import * as geminiTts from './audio/gemini.js';
 import * as geminiLibrary from './audio/gemini-library.js';
 import { startListenerMonitor } from './broadcast/listeners.js';
@@ -161,12 +162,13 @@ app.use(httpErrorHandler);
 
 // There is no manual skip — Liquidsoap controls pacing.
 
-app.listen(config.server.port, async (err?: Error) => {
+const server = app.listen(config.server.port, async (err?: Error) => {
   if (err) {
     console.error('[startup] HTTP listen failed:', err.message);
     process.exit(1);
   }
   console.log(`SUB/WAVE controller on :${config.server.port}`);
+  attachLiveMixerWebSocket(server);
 
   // Hosted mode reads its env on use (setup/hosted.ts), so read it once here:
   // a malformed SUBWAVE_HOSTED or SUBWAVE_MAX_BITRATE is then in envIssues for

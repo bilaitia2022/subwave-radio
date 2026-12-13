@@ -6,7 +6,7 @@
 	auto_https off
 }
 
-:80 {
+:{$PORT:80} {
 	# Icecast mounts. Opus/FLAC/AAC are off by default but must be listed or
 	# they fall through to the catch-all and 404. flush_interval -1 keeps the
 	# never-ending audio body live.

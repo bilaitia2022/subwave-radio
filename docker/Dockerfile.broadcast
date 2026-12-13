@@ -66,7 +66,8 @@ COPY liquidsoap/radio.liq /etc/liquidsoap/radio.liq
 COPY sounds /sounds
 
 COPY docker/broadcast-entrypoint.sh /usr/local/bin/broadcast-entrypoint
-RUN chmod +x /usr/local/bin/broadcast-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/broadcast-entrypoint /etc/liquidsoap/radio.liq /etc/icecast2/icecast.xml.template \
+ && chmod +x /usr/local/bin/broadcast-entrypoint
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=6 \
     CMD curl -fsS http://localhost:7702/status-json.xsl > /dev/null || exit 1

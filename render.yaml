@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: subwave-radio
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.aio
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUBWAVE_PUBLIC_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+    # Uncomment the disk section below if using a paid Render plan and you want
+    # persistent storage for station state, music/jingles, and recordings.
+    # disk:
+    #   name: subwave-data
+    #   mountPath: /data
+    #   sizeGB: 10

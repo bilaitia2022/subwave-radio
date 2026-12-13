@@ -2501,6 +2501,32 @@ radio = smooth_add_track(
 )
 radio = source(bus_tracks.{audio = radio})
 
+# FLOATING MIXER LIVE BUS (Channel 1 output gain + Harbor live DJ mics)
+subwave_out_gain = ref(1.0)
+live_mic_connected = ref(false)
+live_mic = input.harbor(
+  "/live-mic",
+  id="live_mic",
+  port=8005,
+  password=environment.get(default="subwave-harbor", "ICECAST_SOURCE_PASSWORD"),
+  buffer=0.25,
+  max=2.0,
+  timeout=5.0,
+  icy=false
+)
+live_mic.on_connect(synchronous=false, fun(_) -> begin
+  live_mic_connected := true
+  log(label="subwave", "live mic connected on harbor /live-mic")
+end)
+live_mic.on_disconnect(synchronous=false, fun() -> begin
+  live_mic_connected := false
+  log(label="subwave", "live mic disconnected from harbor /live-mic")
+end)
+radio = add(
+  normalize=false,
+  [amplify(override=null, { subwave_out_gain() }, radio), live_mic]
+)
+
 # Neither the jingle rotate nor the emergency dead-air fallback can sit here —
 # see the JINGLES and SAFETY blocks above (#1300 bug 7).
 
@@ -2532,7 +2558,7 @@ idle_silence = amplify(id="idle_silence", override=null, 0.00005, noise())
 radio = switch(
   id="idle_gate",
   track_sensitive=false,
-  [({idle_mode()}, idle_silence), ({true}, radio)]
+  [({idle_mode() and not live_mic_connected()}, idle_silence), ({true}, radio)]
 )
 
 # blank.skip was REMOVED here (#660): with no music in the chain it busy-loops
@@ -3194,6 +3220,31 @@ server.register(
   description="Whether jingles.reload replaces the playlist between stingers: yes",
   usage="jingle_list_swap",
   fun(_) -> "yes"
+)
+
+server.register(
+  "mixer_volume",
+  description="Set the live SubWave output gain (0.0 to 1.5)",
+  usage="mixer_volume <gain>",
+  fun(arg) -> begin
+    v = float_of_string(default=-1., string.trim(arg))
+    if v < 0. or v > 1.5 then
+      "ERROR: gain must be in [0.0, 1.5]"
+    else
+      subwave_out_gain := v
+      "OK"
+    end
+  end
+)
+
+server.register(
+  "mixer_status",
+  description="Current live mixer gain and live mic harbor status",
+  usage="mixer_status",
+  fun(_) -> json.stringify(compact=true, {
+    subwaveGain = subwave_out_gain(),
+    liveMicConnected = live_mic_connected()
+  })
 )
 
 # What a skip would air next from dj_queue: "ready" (a resolved request is
